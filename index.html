@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Sortir {{ nama_barang }}</title>
+<style>
+  :root{
+    --teal:#0f766e; --teal-dark:#134e4a; --teal-light:#e6f4f1; --amber:#f59e0b;
+    --slate:#475569; --muted:#64748b; --line:#d5dedc; --bg:#f4f8f7; --card:#ffffff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:#1e293b}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 16px 40px}
+  header{background:var(--teal-dark);color:#fff;padding:22px 0 18px}
+  header .wrap{padding-bottom:0}
+  .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+  h1{margin:0;font-size:24px;letter-spacing:.3px}
+  .sub{color:#b7e4dc;font-size:13px;margin-top:6px}
+  .clock{text-align:right}
+  .clock b{font-size:26px;display:block}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;background:rgba(255,255,255,.12);
+        padding:4px 10px;border-radius:999px;margin-top:4px}
+  .dot{width:8px;height:8px;border-radius:50%;background:#94a3b8}
+  .dot.on{background:#4ade80;box-shadow:0 0 0 3px rgba(74,222,128,.25)}
+  .dot.off{background:#f87171}
+  .bar{height:6px;background:rgba(255,255,255,.15);border-radius:4px;margin-top:14px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--amber);width:0;transition:width .6s}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:18px 0}
+  .kpi{background:var(--teal-light);border-top:4px solid var(--teal);border-radius:8px;padding:14px;text-align:center}
+  .kpi:nth-child(2){border-color:var(--amber)} .kpi:nth-child(3){border-color:#0e7490} .kpi:nth-child(4){border-color:var(--slate)}
+  .kpi small{display:block;font-size:11px;font-weight:bold;color:var(--slate);letter-spacing:.5px}
+  .kpi b{display:block;font-size:34px;margin:8px 0 4px;color:var(--teal)}
+  .kpi:nth-child(2) b{color:var(--amber)} .kpi:nth-child(3) b{color:#0e7490} .kpi:nth-child(4) b{color:var(--slate);font-size:26px;margin:14px 0 10px}
+  .kpi span{font-size:12px;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:2fr 1fr;gap:14px}
+  .card{background:var(--card);border-radius:10px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .card h2{margin:0 0 12px;font-size:15px;color:var(--teal-dark)}
+  svg text{font-family:Arial,Helvetica,sans-serif}
+  ul.recent{list-style:none;margin:0;padding:0;max-height:260px;overflow:auto}
+  ul.recent li{display:flex;justify-content:space-between;padding:7px 4px;border-bottom:1px solid #eef2f1;font-size:14px}
+  ul.recent li:first-child{background:var(--teal-light);font-weight:bold}
+  .empty{color:var(--muted);font-size:13px;padding:10px 0}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th{background:var(--teal);color:#fff;padding:9px;text-align:center;font-size:13px}
+  td{padding:9px;text-align:center;border-bottom:1px solid #eef2f1}
+  tr:nth-child(even) td{background:#f7fbfa}
+  .badge{background:var(--amber);color:#fff;font-size:11px;padding:2px 8px;border-radius:999px;margin-left:6px}
+  a.btn{display:inline-block;background:var(--teal);color:#fff;text-decoration:none;padding:6px 14px;border-radius:6px;font-size:13px}
+  a.btn:hover{background:var(--teal-dark)}
+  section{margin-top:14px}
+  .tablewrap{overflow-x:auto}
+  @media(max-width:760px){.kpis{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.clock{text-align:left}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>DASHBOARD SORTIR {{ nama_barang|upper }}</h1>
+      <div class="sub" id="shiftInfo">Memuat...</div>
+    </div>
+    <div class="clock"><b id="clock">--:--:--</b>
+      <span class="pill"><span class="dot" id="dot"></span><span id="conn">Menghubungkan...</span></span>
+    </div>
+  </div>
+  <div class="bar" title="Progres shift"><i id="prog"></i></div>
+</div></header>
+
+<div class="wrap">
+  <div class="kpis">
+    <div class="kpi"><small>TOTAL BARANG</small><b id="total">0</b><span>selama shift berjalan</span></div>
+    <div class="kpi"><small>RATA-RATA PER JAM</small><b id="rate">0</b><span>barang / jam</span></div>
+    <div class="kpi"><small>JAM INI</small><b id="thisHour">0</b><span id="thisHourLabel">barang</span></div>
+    <div class="kpi"><small>BARANG TERAKHIR</small><b id="lastSeen">-</b><span>yang lalu</span></div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Jumlah Barang per Jam</h2>
+      <svg id="chart" viewBox="0 0 640 280" width="100%"></svg>
+    </div>
+    <div class="card">
+      <h2>10 Barang Terakhir</h2>
+      <ul class="recent" id="recent"><li class="empty">Belum ada data</li></ul>
+    </div>
+  </div>
+
+  <section class="card">
+    <h2>Laporan Excel per Shift</h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Tanggal</th><th>Shift</th><th>Jam</th><th>Jumlah</th><th>Unduh</th></tr></thead>
+        <tbody id="reports"><tr><td colspan="5" class="empty">Memuat...</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = n => Number(n).toLocaleString('id-ID');
+
+function ago(sec){
+  if (sec === null || sec === undefined) return '-';
+  if (sec < 60) return sec + ' dtk';
+  if (sec < 3600) return Math.floor(sec/60) + ' mnt';
+  return Math.floor(sec/3600) + ' jam';
+}
+
+function drawChart(hourly, curIdx){
+  const W=640,H=280,L=44,R=14,T=14,B=44;
+  const max = Math.max(5, ...hourly.map(h=>h.count));
+  const step = Math.pow(10, Math.floor(Math.log10(max)));
+  const top = Math.ceil(max/step)*step;
+  const iw=W-L-R, ih=H-T-B, bw=iw/hourly.length;
+  let s='';
+  for(let i=0;i<=4;i++){
+    const v=top*i/4, y=T+ih-ih*i/4;
+    s+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="#e2e8f0"/>`+
+       `<text x="${L-8}" y="${y+4}" font-size="11" text-anchor="end" fill="#64748b">${Math.round(v)}</text>`;
+  }
+  hourly.forEach((h,i)=>{
+    const bh = ih*h.count/top, x=L+i*bw+bw*0.18, w=bw*0.64, y=T+ih-bh;
+    const color = i===curIdx ? '#f59e0b' : '#0f766e';
+    s+=`<rect x="${x}" y="${y}" width="${w}" height="${bh}" rx="3" fill="${color}"/>`;
+    if(h.count>0) s+=`<text x="${x+w/2}" y="${y-5}" font-size="12" text-anchor="middle" fill="#334155">${h.count}</text>`;
+    s+=`<text x="${x+w/2}" y="${H-24}" font-size="11" text-anchor="middle" fill="#64748b">${h.label}</text>`;
+  });
+  s+=`<text x="${L}" y="${H-6}" font-size="10" fill="#94a3b8">Batang kuning = jam berjalan</text>`;
+  $('chart').innerHTML = s;
+}
+
+async function loadStatus(){
+  try{
+    const d = await (await fetch('/api/status')).json();
+    $('shiftInfo').textContent = `Shift ${d.shift}  |  ${d.start} - ${d.end} WIB`;
+    $('clock').textContent = d.now;
+    $('prog').style.width = d.progress + '%';
+    $('total').textContent = fmt(d.total);
+    $('rate').textContent = fmt(d.rate);
+    const cur = d.hourly[d.current_hour];
+    $('thisHour').textContent = fmt(cur.count);
+    $('thisHourLabel').textContent = 'barang (' + cur.label + ')';
+    $('lastSeen').textContent = ago(d.last_seen_sec);
+    drawChart(d.hourly, d.current_hour);
+    $('recent').innerHTML = d.recent.length
+      ? d.recent.map(t=>`<li><span>Barang terdeteksi</span><span>${t}</span></li>`).join('')
+      : '<li class="empty">Belum ada data di shift ini</li>';
+    $('dot').className='dot on'; $('conn').textContent='Server terhubung';
+  }catch(e){
+    $('dot').className='dot off'; $('conn').textContent='Server terputus';
+  }
+}
+
+async function loadReports(){
+  try{
+    const rows = await (await fetch('/api/reports?days=7')).json();
+    $('reports').innerHTML = rows.length ? rows.map(r=>`
+      <tr><td>${r.date_label}</td>
+          <td>Shift ${r.shift}${r.running?'<span class="badge">berjalan</span>':''}</td>
+          <td>${r.jam}</td><td><b>${fmt(r.total)}</b></td>
+          <td><a class="btn" href="${r.url}">Download Excel</a></td></tr>`).join('')
+      : '<tr><td colspan="5" class="empty">Belum ada data</td></tr>';
+  }catch(e){}
+}
+
+loadStatus(); loadReports();
+setInterval(loadStatus, 2000);
+setInterval(loadReports, 30000);
+</script>
+</body>
+</html>
